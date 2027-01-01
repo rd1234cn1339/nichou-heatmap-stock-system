@@ -1156,7 +1156,7 @@ body.home{overflow:hidden}
       </div>
       <span class="chart-note">一次只显示一张图：日线图（含七个指标的买卖交易标记）或分时图；下方为七个指标实时交易与回测统计、逐笔明细与大模型结论</span>
       <span class="spacer"></span>
-      <button class="btn btn-s primary" id="qRealtime" type="button" title="读取离线资料里的交易结论；离线资料过期时自动按实时行情重算并请大模型更新">实时计算（大模型）</button>
+      <button class="btn btn-s primary" id="qRealtime" type="button" title="总是用最新实时行情重算七个指标交易（与回测/K线同源）；大模型结论在交易事实未变时沿用上次结果，变化 / 缺失 / 跨日 / 换模型时自动调用大模型更新">实时计算（大模型）</button>
       <button class="btn btn-s" id="qRefresh" type="button">刷新</button>
     </div>
     <div class="chartsec" id="secKline">
@@ -1201,7 +1201,7 @@ body.home{overflow:hidden}
     <div class="chartsec dec-panel" id="secDecision">
       <div class="chartsec-head dec-head">
         <span class="chartsec-label" id="rtTitle">七个指标实时交易与回测统计 · 逐笔明细 · 大模型结论</span>
-        <button class="btn btn-s" id="rtForceBtn" type="button" title="忽略本地离线资料，重新用实时行情与大模型计算并覆盖离线文件">用大模型重新计算</button>
+        <button class="btn btn-s" id="rtForceBtn" type="button" title="忽略离线大模型结论，无条件用实时行情重算七个指标并重新调用大模型生成新结论、覆盖离线文件">用大模型重新计算</button>
       </div>
       <div id="decMargin" class="dec-margin" hidden></div>
       <div id="decKpi" class="bt-kpi" hidden></div>
@@ -1347,7 +1347,7 @@ body.home{overflow:hidden}
 
       <div class="setsec" id="setOfflineSec">
         <h3>本地离线资料 <span class="tag" id="setOfflineState">读取中…</span></h3>
-        <div class="setstate" id="setOfflineInfo">大模型计算结果与行情快照自动保存到本机 offline/ 目录；重新打开时先读离线资料，只有点「用大模型重新计算」才重新调用大模型。</div>
+        <div class="setstate" id="setOfflineInfo">大模型计算结果与行情快照自动保存到本机 offline/ 目录；重新打开时先读离线资料。「实时计算」总是按最新行情重算七个指标交易，交易事实变化时自动更新大模型结论；「用大模型重新计算」无条件重新调用大模型并覆盖离线文件。</div>
         <div class="setrow">
           <button class="btn btn-s" id="setOfflineRefresh" type="button" title="重新抓取自选行情并覆盖 offline/heatmap.json（不调用大模型）">更新离线行情快照</button>
           <button class="btn btn-s" id="setOfflineClear" type="button" title="清空本机 offline/ 目录下的离线资料">清空离线资料</button>
@@ -2623,7 +2623,7 @@ function rtBtnRender() {
   } else {
     b.disabled = false; b.className = "btn btn-s primary";
     b.textContent = RT_BTN_LABEL;
-    b.title = "读取离线资料里的交易结论；离线资料过期时自动按实时行情重算并请大模型更新";
+    b.title = "总是用最新实时行情重算七个指标交易；大模型结论在交易事实未变时沿用上次结果，变化或缺失时自动调用大模型更新";
   }
 }
 function rtSetState(st, txt) {
@@ -3093,9 +3093,9 @@ async function runRealtime(force) {
   const seq = Q.seq, row = Q.row;
   Q.rtBusy = true; Q.rtErr = null;
   rtSetState("run");
-  $("rtBody").innerHTML = `<div class="dec-h">七个指标实时交易与回测统计 <small>${force ? "正在用大模型重算并更新离线资料…" : "正在读取本地离线资料…"}</small></div>
+  $("rtBody").innerHTML = `<div class="dec-h">七个指标实时交易与回测统计 <small>${force ? "正在用大模型重算并更新离线资料…" : "正在按最新实时行情重算七个指标交易…"}</small></div>
     <div class="rt-progress" style="margin:8px 12px 0;width:auto"><div class="rt-progress-bar"></div></div>
-    <div class="bt-loading">${force ? "正在用实时行情重算七个指标交易，并请大模型给出该股票的买卖交易结论…" : "正在调取本地离线资料（大模型上次计算并保存的结论）…"}</div>`;
+    <div class="bt-loading">${force ? "正在用实时行情重算七个指标交易，并请大模型给出该股票的买卖交易结论…" : "正在用最新实时行情重算七个指标交易；大模型结论仅在交易事实变化、缺失、跨日或换模型时自动更新…"}</div>`;
   try {
     let j = await getJSON("/api/realtime-ai", {method: "POST", body: {code: row.代码, force: !!force}, timeout: 180000});
     if (seq !== Q.seq || !Q.open) return;
@@ -3149,9 +3149,17 @@ async function runRealtime(force) {
     renderRealtime();
     fetchChip(seq, row);
     drawChart();
-    const tag = j.offline ? ("离线资料" + (j.stale ? " · 可重算" : "")) : (force ? "大模型重算" : "大模型生成");
-    if (j.ai_error) rtSetState("warn", tag);
-    else rtSetState("done", tag + (j.model_name || j.model || "") + (j.elapsed != null ? " · 耗时 " + j.elapsed + "s" : ""));
+    // 结果状态标签：实时计算=总是按最新行情重算；大模型结论沿用 / 新生成 / 失败沿用旧结论分开展示
+    let tag;
+    if (j.offline) tag = "离线资料" + (j.stale ? " · 可重算" : "");
+    else if (force) tag = "大模型重算";
+    else if (j.ai_reused) tag = "实时重算 · 大模型结论沿用";
+    else tag = "实时重算 · 大模型已更新";
+    if (j.ai_error) {
+      rtSetState("warn", tag + (j.ai_reused ? "（模型调用失败，已沿用上次结论）" : ""));
+    } else {
+      rtSetState("done", tag + (j.model_name || j.model || "") + (j.elapsed != null ? " · 重算 " + j.elapsed + "s" : ""));
+    }
   } catch (e) {
     if (seq !== Q.seq || !Q.open) return;
     Q.rtErr = e.message || "实时计算失败";
@@ -3196,18 +3204,21 @@ function rtDetailsHTML() {
   // 大模型结论区（逐笔明细已并入上方指标表：点击指标行展开/收起，不再单独列 7 个 details 区）
   const r = Q.rt || {}, rv = Q.aiRev || {};
   // 结论来源优先级：实时计算（七指标实时交易的结论）→ 回测解读（/api/ai-review）
-  const hasRtAi = !!(r.bt_content || r.content) && !r.ai_error;
-  const aiBody = r.ai_error && !(rv.content)
-    ? `<div class="bt-err" style="padding:8px 10px">大模型未返回结论：${esc(r.ai_error)}</div>`
-    : hasRtAi
-      ? mdLite(r.bt_content || r.content)
-      : rv.content
-        ? mdLite(rv.content)
-        : rv.err
-          ? `<div class="bt-err" style="padding:8px 10px">大模型解读失败：${esc(rv.err)}</div>`
-          : `<div class="bt-loading" style="padding:8px 0">大模型正在基于以上七个指标回测与逐笔成交明细生成结论…</div>`;
+  const hasAiText = !!(r.bt_content || r.content);
+  const hasRtAi = hasAiText && (!r.ai_error || r.ai_reused);
+  const aiBody = r.ai_error && r.ai_reused && hasAiText
+    ? `<div class="bt-err" style="padding:8px 10px">本次大模型调用失败：${esc(r.ai_error)}；以下沿用上次成功结论（${esc(r.ai_saved_at || "")}）</div>${mdLite(r.bt_content || r.content)}`
+    : r.ai_error && !(rv.content)
+      ? `<div class="bt-err" style="padding:8px 10px">大模型未返回结论：${esc(r.ai_error)}</div>`
+      : hasRtAi
+        ? mdLite(r.bt_content || r.content)
+        : rv.content
+          ? mdLite(rv.content)
+          : rv.err
+            ? `<div class="bt-err" style="padding:8px 10px">大模型解读失败：${esc(rv.err)}</div>`
+            : `<div class="bt-loading" style="padding:8px 0">大模型正在基于以上七个指标回测与逐笔成交明细生成结论…</div>`;
   const aiModel = hasRtAi
-    ? `${r.model_name || r.model || ""} · ${r.offline ? "离线资料" + (r.stale ? " · 可重算" : "") : "大模型"}${r.saved_at ? " · " + r.saved_at : ""}`
+    ? `${r.model_name || r.model || ""} · ${r.ai_reused ? "实时重算（大模型结论沿用 " + (r.ai_saved_at || r.saved_at || "") + " 生成）" : (r.offline ? "离线资料" + (r.stale ? " · 可重算" : "") : "大模型")}${r.saved_at ? " · " + r.saved_at : ""}`
     : (rv.model || "");
   return `<div class="bt-ai">
       <div class="bt-ai-head"><span class="ai-badge">大模型</span><span>交易与回测结论</span><span class="bt-ai-model">${esc(aiModel)}</span></div>
@@ -3236,9 +3247,10 @@ function renderRealtime() {
   }
   const t = r.as_of ? `${r.as_of} ${q.update_time || ""}`.trim() : "";
   // 状态行（实时行情时间 / 模型 / 耗时）并入指标表标题行的小字，不再单独占一行
-  const rtLine = j.ai_error
+  const rtLine = j.ai_error && !j.ai_reused
     ? `实时行情 ${esc(t)} · 已按实时价重算七个指标交易；模型暂不可用`
-    : `实时行情 ${esc(t)} · 模型：${esc(j.model_name || j.model || "")} · 耗时 ${esc(String(j.elapsed))}s`;
+    : `实时行情 ${esc(t)} · 模型：${esc(j.model_name || j.model || "")} · 重算 ${esc(String(j.elapsed))}s`
+      + (j.ai_reused ? ` · 大模型结论沿用 ${esc(j.ai_saved_at || "")}` : (j.llm_elapsed != null ? ` · 大模型 ${esc(String(j.llm_elapsed))}s` : ""));
   const rows = IND_LANES.map(v => {
     const trs = (r.trades || {})[v] || [];
     const tc = (r.trade_counts || {})[v];

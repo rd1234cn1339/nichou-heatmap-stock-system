@@ -200,20 +200,101 @@ def ai_review_for(code: str, force: bool = False) -> dict:
     return obj
 
 
+def _rt_ai_sig(code: str, r: dict, bt: dict) -> str:
+    """大模型结论的输入事实签名（sha1 前 16 位）。
+
+    只取影响「买卖交易结论 / 回测结论」的离散事实：交易日、K 线根数、当前模型名、
+    冰点三态（冰点 / 获利盘冷 / 成交额达标）、各指标成交笔数 / 是否持仓 / 最近一笔的日期价格原因。
+    不取盘中实时价本身——价格每跳都变，若纳入签名会导致每次点「实时计算」都重复调用大模型。"""
+    import hashlib
+
+    positions = r.get("positions") or {}
+    last = r.get("last") or {}
+    cfg = st.realtime_cfg()
+    parts = [
+        code,
+        str(r.get("as_of") or ""),
+        str(r.get("bars") or ""),
+        str(cfg.get("effective") or cfg.get("model") or ""),
+        ",".join(f"{k}={int(bool(last.get(k)))}" for k in ("ext", "profit_cold", "ice_vol_ok")),
+    ]
+    for it in (bt.get("versions") or []):
+        v = str(it.get("version") or "")
+        trs = it.get("trades") or []
+        tail = trs[-1] if trs else {}
+        parts.append(
+            f"{v}:{(it.get('summary') or {}).get('n')}:{int(bool(positions.get(v)))}:"
+            f"{tail.get('entry_date', '')}:{tail.get('exit_date', '')}:"
+            f"{tail.get('entry_px', '')}:{tail.get('exit_px', '')}:{tail.get('reason', '')}"
+        )
+    return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def _ai_has_text(hit: object) -> bool:
+    """离线里的大模型结论是否为一次成功结果（有正文且当时无错误）。"""
+    return bool(
+        isinstance(hit, dict)
+        and hit.get("ok")
+        and (hit.get("content") or hit.get("bt_content"))
+        and not hit.get("ai_error")
+    )
+
+
+def _ai_reusable(hit: object, ai_sig: str) -> bool:
+    """离线大模型结论能否沿用：本身是成功结论，且落盘时记录的输入事实签名与本轮重算完全一致。"""
+    return bool(_ai_has_text(hit) and ai_sig and isinstance(hit, dict) and hit.get("ai_sig") == ai_sig)
+
+
 def realtime_ai_for(code: str, force: bool = False) -> dict:
-    """实时计算后的完整结果：全周期日K + 今日实时bar → 七个指标交易/逐笔/实时回测，
-    并交给设置里的大模型输出「买卖交易结论」与「大模型回测结论」。"""
+    """实时计算：**总是**先用当前最新报价重算七个指标交易 / 逐笔 / 实时回测，再给出大模型结论。
+
+    行为约定（修复「实时计算不一定有效」）：
+    - 无论 force 与否，realtime / backtest 都是本轮按最新行情现算的（确定性、秒级、必生效），
+      不再出现「离线文件还在、盘中价格变了却原样回传旧结果」。
+    - force=True（用大模型重新计算）：无条件调用大模型生成新结论并覆盖离线文件。
+    - force=False（实时计算）：离线大模型结论的输入事实签名 `ai_sig` 与本轮重算完全一致时
+      沿用该结论（ai_reused=True，不重复调用大模型）；签名不一致（跨日 / 换模型 / 成交变化 / 冰点状态变化）
+      或离线缺失 / 旧版无签名时，自动调用大模型更新并落盘。
+    - 大模型调用失败时不覆盖离线文件；若离线里有上次成功结论则沿用（ai_reused=True 且 ai_error 非空）。
+    """
     code = an.clean_code(code)
-    if not force:
-        disk = offline_read(f"ai_{code}") or {}
-        hit = disk.get("realtime_ai")
-        if hit and hit.get("ok"):
-            obj = dict(hit)
-            obj["offline"] = True
-            obj["stale"] = _offline_ai_stale(code, hit)
-            return obj
+    t0 = time.time()
     r, d, sigs, p, quote, added = an._realtime_compute(code)
     bt = an._realtime_backtest_payload(code, d, sigs, p)
+    compute_s = round(time.time() - t0, 2)
+    ai_sig = _rt_ai_sig(code, r, bt)
+    disk = offline_read(f"ai_{code}") or {}
+    hit = disk.get("realtime_ai") or {}
+    now_txt = time.strftime("%Y-%m-%d %H:%M:%S")
+
+    def _reuse_obj(hit_obj: dict, ai_err: str | None = None) -> dict:
+        """本轮最新行情重算结果 + 离线大模型结论（不调用大模型）。"""
+        return {
+            "ok": True,
+            "code": code,
+            "model": str(hit_obj.get("model") or ""),
+            "model_name": str(hit_obj.get("model_name") or hit_obj.get("model") or ""),
+            "model_source": str(hit_obj.get("model_source") or ""),
+            "realtime_mode": st.realtime_cfg().get("mode", "custom"),
+            "elapsed": compute_s,
+            "llm_elapsed": 0.0,
+            "content": hit_obj.get("content") or "",
+            "bt_content": hit_obj.get("bt_content") or "",
+            "ai_error": ai_err,
+            "realtime": r,
+            "backtest": bt,
+            "offline": False,
+            "recomputed": True,
+            "ai_reused": True,
+            "ai_saved_at": str(hit_obj.get("saved_at") or ""),
+            "stale": False,
+            "saved_at": now_txt,
+            "ai_sig": str(hit_obj.get("ai_sig") or ""),
+            "sig_src": _offline_ai_src(code, {"realtime": r, "model_name": str(hit_obj.get("model_name") or "")}),
+        }
+
+    if not force and _ai_reusable(hit, ai_sig):
+        return _reuse_obj(hit)
     last = r.get("last") or {}
     positions = r.get("positions") or {}
     last_date = r.get("as_of")
@@ -288,6 +369,10 @@ def realtime_ai_for(code: str, force: bool = False) -> dict:
         ai_err = None
     except Exception as e:  # noqa: BLE001
         model, content, ai_err = {}, "", str(e)
+    llm_s = round(time.time() - t0, 2)
+    if ai_err and _ai_has_text(hit):
+        # 大模型调用失败：不污染离线文件，保留并沿用上次成功结论（ai_error 照常回传供前端提示）
+        return _reuse_obj(hit, ai_err=str(ai_err))
     # 拆两段：买卖交易结论 / 大模型回测结论（兼容旧标题「买卖信号结论」）
     sig_txt, bt_txt = content or "", ""
     if content:
@@ -302,23 +387,28 @@ def realtime_ai_for(code: str, force: bool = False) -> dict:
             sig_txt = content[m1 + len(H1):].strip()
         else:
             sig_txt = content
+    model_name = str(model.get("name", "") or model.get("id", ""))
     obj = {
         "ok": True,
         "code": code,
         "model": str(model.get("id", "")),
-        "model_name": str(model.get("name", "") or model.get("id", "")),
+        "model_name": model_name,
         "model_source": str(model.get("source", model.get("url", ""))),
         "realtime_mode": st.realtime_cfg().get("mode", "custom"),
-        "elapsed": round(time.time() - t0, 2),
+        "elapsed": compute_s,
+        "llm_elapsed": llm_s,
         "content": sig_txt,
         "bt_content": bt_txt,
         "ai_error": ai_err,
         "realtime": r,
         "backtest": bt,
         "offline": False,
+        "recomputed": True,
+        "ai_reused": False,
         "stale": False,
         "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "sig_src": _offline_ai_src(code, {"realtime": r}),
+        "ai_sig": ai_sig,
+        "sig_src": _offline_ai_src(code, {"realtime": r, "model_name": model_name}),
     }
     # 仅把含大模型结论的结果落盘，避免用失败/空响应污染离线资料
     if content and not ai_err:
