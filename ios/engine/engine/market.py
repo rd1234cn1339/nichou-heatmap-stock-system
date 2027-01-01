@@ -279,11 +279,66 @@ def _clip_bars(r):
     return r
 
 
-def kline_for(code: str, typ: str = "", limit: int = 0, source: str | None = None) -> dict:
-    """日K（最近 140 根，同花顺不复权为主；失败回退腾讯前复权）。
+_FULL_TTL = 20.0
+_full_cache: dict[str, tuple] = {}
+
+
+def _frame_bars(fr) -> list:
+    """Frame → bars [[YYYYMMDD, open, high, low, close, vol, amount], ...]。"""
+    cols = fr.cols
+    ds = cols.get("date") or []
+    os_, hs, ls, cs = cols.get("open") or [], cols.get("high") or [], cols.get("low") or [], cols.get("close") or []
+    vs, ams = cols.get("volume") or [], cols.get("amount") or []
+    out = []
+    for i in range(fr.n):
+        try:
+            d = str(ds[i])[:10].replace("-", "")
+            if len(d) != 8:
+                continue
+            out.append([d, float(os_[i]), float(hs[i]), float(ls[i]), float(cs[i]),
+                        float(vs[i]) if i < len(vs) else 0.0,
+                        float(ams[i]) if i < len(ams) else 0.0])
+        except (TypeError, ValueError, IndexError):
+            continue
+    out.sort(key=lambda b: b[0])
+    return out
+
+
+def kline_full(code: str, typ: str = "", source: str | None = None) -> dict:
+    """全周期日K：直接取策略回测同源的 Frame（本地全周期 daily CSV + 当日实时 bar）。
+    与逐笔成交共用同一序列（K 线根数 / 日期 / 价格逐一对应，策略信号里的每个 entry/exit 日期都能在图上找到）；
+    无本地 CSV 缓存（指数 / 板块指数等）时回退 kline_for 的最近 140 根。"""
+    code = re.sub(r"\D", "", str(code)).zfill(6)[-6:]
+    typ = typ or _type_guess(code)
+    now = time.time()
+    hit = _full_cache.get(code)
+    if hit and (now - hit[0]) < _FULL_TTL:
+        return dict(hit[1])
+    res = None
+    try:
+        fr, quote, _added = an._realtime_frame(code)
+        bars = _frame_bars(fr)
+        if len(bars) >= 60:
+            res = {"ok": True, "name": (quote or {}).get("name") or _watchlist_name(code),
+                   "bars": bars, "src": "ths", "via": "本地全周期日K（与回测同口径）",
+                   "src_label": SOURCE_LABELS["ths"], "full": True, "count": len(bars)}
+    except Exception:  # noqa: BLE001
+        res = None
+    if res is None:
+        res = dict(kline_for(code, typ, source=source))
+        res["full_fallback"] = True
+    _full_cache[code] = (now, res)
+    return dict(res)
+
+
+def kline_for(code: str, typ: str = "", limit: int = 0, source: str | None = None, full: bool = False) -> dict:
+    """日K（默认最近 140 根，同花顺不复权为主；失败回退腾讯前复权）。
+    full=True 返回全周期日K（与回测同源），供日线图「全部」显示全部历史买卖点。
     bars=[[YYYYMMDD, open, high, low, close, vol, amount], ...]。"""
     code = re.sub(r"\D", "", str(code)).zfill(6)[-6:]
     typ = typ or _type_guess(code)
+    if full:
+        return kline_full(code, typ, source=source)
     key = f"k:{code}:{typ}"
     hit = cache_get(key)
     if hit is not None:

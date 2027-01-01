@@ -142,7 +142,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, market.intraday_for(one("code"), one("type"), one("source") or None))
                 return
             if u.path == "/api/kline":
-                self._json(200, market.kline_for(one("code"), one("type"), source=one("source") or None))
+                # all=1 / bars=0：返回与回测同源的全周期日K（日线图「全部」用于显示全部历史 ▲买/▼卖）
+                full = (one("all") in ("1", "true", "yes")) or (one("bars") == "0")
+                self._json(200, market.kline_for(one("code"), one("type"), source=one("source") or None, full=full))
                 return
             if u.path == "/api/indicator":
                 self._json(200, an.indicator_for(one("code")))

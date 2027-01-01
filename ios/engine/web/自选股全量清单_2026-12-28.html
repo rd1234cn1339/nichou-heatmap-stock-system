@@ -447,6 +447,10 @@ footer{color:var(--mut);font-size:12px;margin-top:14px;display:flex;flex-wrap:wr
 .bt-ai-body th{background:#f1ece1;font-weight:700}
 .bt-ai-body tr:nth-child(even) td{background:#fdfbf5}
 #rtBody .bt-loading{padding:14px}
+#rtBody tr.tr-loc{cursor:pointer}
+#rtBody tr.tr-loc:hover td{background:#fff6e2}
+#rtBody .loc-btn{font:inherit;font-size:11px;padding:1px 7px;border:1px solid var(--line);border-radius:6px;background:#fffdf8;color:#7a5b2e;cursor:pointer;white-space:nowrap}
+#rtBody .loc-btn:hover{background:#fff1d6;border-color:#d9b25f}
 /* 统一决策面板：实时交易 / 回测统计 / 两融官方数据 / 大模型解读 / 逐笔明细 全部并入单一卡片，仅用细分隔线 */
 .dec-panel{margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fffdf8;overflow:hidden}
 .dec-head{padding:8px 12px;background:#fbf9f3;border-bottom:1px solid var(--line);margin:0;gap:9px}
@@ -2932,7 +2936,8 @@ function mergeTodayBar(rt, resetBase) {
 }
 async function fetchKline(seq, row) {
   try {
-    const j = await getJSON(`/api/kline?code=${row.代码}&type=${encodeURIComponent(row.类型)}${dsQuery()}`, {timeout: 25000});
+    // all=1：拉取与回测同源的全周期日K，保证「全部」时每一笔逐笔成交的 ▲买/▼卖 都能落在对应的 K 线上
+    const j = await getJSON(`/api/kline?code=${row.代码}&type=${encodeURIComponent(row.类型)}&all=1${dsQuery()}`, {timeout: 25000});
     if (seq !== Q.seq || !Q.open) return;
     Q.kline = j.ok ? j : {ok:false, error: j.error || "日K获取失败"};
     if (Q.indRealtime && Q.rt && Q.rt.realtime) mergeTodayBar(Q.rt.realtime, true);
@@ -3253,14 +3258,18 @@ function renderRealtime() {
       const nAll = (bv && bv.summary && bv.summary.n) || 0;
       const list = bv ? (bv.trades || []).slice().reverse() : [];
       const inner = list.length
-        ? `<div class="trades"><table class="bttable mini"><thead><tr><th>入场日</th><th class="num">入场价</th><th>出场日</th><th class="num">出场价</th><th class="num">收益</th><th class="num">持仓天</th><th class="num">最大浮亏</th><th>出场原因</th></tr></thead><tbody>${list.map(t => `<tr>
+        ? `<div class="trades"><table class="bttable mini"><thead><tr><th>入场日</th><th class="num">入场价</th><th>出场日</th><th class="num">出场价</th><th class="num">收益</th><th class="num">持仓天</th><th class="num">最大浮亏</th><th>出场原因</th><th>图上</th></tr></thead><tbody>${list.map(t => {
+            const dIn = String(t.entry_date || "").replace(/-/g, ""), dOut = String(t.exit_date || "").replace(/-/g, "");
+            return `<tr class="tr-loc" data-loc="${esc(v)}|${esc(dIn)}|${esc(dOut)}" title="点击在日线图上定位这笔交易（▲买入 / ▼卖出 / 持仓红条）">
             <td>${esc(t.entry_date || "")}</td><td class="num">${Number(t.entry_px).toFixed(3)}</td>
             <td>${esc(t.exit_date || "")}</td><td class="num">${Number(t.exit_px).toFixed(3)}</td>
             <td class="num ${btCls(t.ret)}">${btPct(t.ret)}</td><td class="num">${t.days}</td>
-            <td class="num">${btPct(t.mae)}</td><td>${esc(t.reason || "")}</td></tr>`).join("")}</tbody></table></div>`
+            <td class="num">${btPct(t.mae)}</td><td>${esc(t.reason || "")}</td>
+            <td><button type="button" class="loc-btn" data-loc="${esc(v)}|${esc(dIn)}|${esc(dOut)}">图上定位</button></td></tr>`;
+          }).join("")}</tbody></table></div>`
         : `<div class="muted" style="padding:2px 0;font-size:11.5px">无成交</div>`;
       detRow = `<tr class="bt-detail"><td colspan="10"><div class="bt-detail-inner">
-        <div class="bt-detail-head">${esc(indShort(v))} 逐笔明细（共 ${nAll} 笔，显示最近 ${list.length} 笔）</div>${inner}</div></td></tr>`;
+        <div class="bt-detail-head">${esc(indShort(v))} 逐笔明细（共 ${nAll} 笔，显示最近 ${list.length} 笔）· 点任一行或「图上定位」→ 日线图滚到该笔交易并标出 ▲买 / ▼卖 / 持仓红条</div>${inner}</div></td></tr>`;
     }
     return `<tr class="bt-row${open ? " open" : ""}" data-ver="${esc(v)}" title="点击展开/收起该指标的逐笔明细；悬停看买卖条件">
       <td class="vname" title="${esc(ruleTip(v, over))}"><span class="caret">▶</span><span class="vttl">${indNickHTML(v)} <span class="tag-exec">可执行</span></span></td>
@@ -3382,10 +3391,83 @@ function kWin(d) {
   const view = all.slice(start, start + kShow);
   return { all, nAll, kShow, kMax, shift, start, view, canDrag: kMax > 0 };
 }
+/* 首次加载时保证「窗口里至少看得到当前指标的一笔买卖点」：
+   若用户选的窗口（如默认 120 日）比最近一笔交易的持仓跨度还短、窗口内一个 ▲/▼ 都没有，
+   自动放大到能覆盖最近一笔入场→最新的最小档位（60/120/250/全部），避免「大模型算了 4 笔、图上 0 个点」；
+   每只股票/每次实时计算/每个指标只校准一次（token 去重），用户在 60日/120日 之间手动缩放不会被反复改回去。 */
+function kAutoFitLatestTrade() {
+  if (!Q.open || !Q.kline || Q.kline.ok === false) return;
+  const all = (Q.kline.bars || []).filter(b => b && b.length >= 6);
+  if (!all.length) return;
+  const show = Q.indShow || new Set([IND_DEFAULT]);
+  const ver = Array.from(show)[0] || IND_DEFAULT;
+  const rtTag = Q.indRealtime ? "rt" : "d";
+  const asOf = (Q.ind && Q.ind.as_of) || "";
+  const token = `${Q.seq}|${ver}|${rtTag}|${asOf}|${all.length}`;
+  if (Q.kAutoFit === token) return;
+  Q.kAutoFit = token;
+  const trs = (Q.ind && Q.ind.ok && (Q.ind.trades || {})[ver]) || [];
+  if (!trs.length) return;
+  let last = null;
+  for (const t of trs) if (t.entry) last = t;
+  if (!last) return;
+  const w = kWin(Q.kline);
+  const winSet = new Set(w.view.map(b => b[0]));
+  const inWin = trs.some(t => (t.entry && winSet.has(t.entry)) ||
+    (t.exit && !String(t.reason || "").startsWith("未触发") && winSet.has(t.exit)));
+  if (inWin) return;                       // 当前窗口已有买卖点：尊重用户选择，不动
+  const e = all.findIndex(b => b[0] === last.entry);
+  if (e < 0) return;
+  const need = all.length - e;             // 覆盖「最近一笔入场 → 最新」所需 K 线根数
+  if (need <= w.kShow) return;
+  const pick = [60, 120, 250].find(p => p >= need);
+  Q.kBars = pick == null ? 0 : pick;
+  Q.kShift = 0;
+  saveKCtrl();
+  renderKControls();
+}
 function kRangeTxt(w) {
   const fm = s => s && s.length === 8 ? `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}` : (s || "");
   if (!w || !w.view.length) return "";
   return `${fm(w.view[0][0])} ~ ${fm(w.view[w.view.length - 1][0])}`;
+}
+/* 逐笔明细 → 日线图定位：把这笔交易的 入场~出场 滚进当前 K 线窗口，
+   让列表里的每一笔都能在日线图上找到对应的 ▲买 / ▼卖 / 持仓红条（与「全部」按钮同一套全周期日K） */
+function kLocateTrade(ver, entry, exit) {
+  if (!Q.open) return;
+  const fm = s => (s && s.length === 8) ? `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}` : (s || "");
+  const dIn = String(entry || "").replace(/-/g, ""), dOut = String(exit || "").replace(/-/g, "");
+  if (Q.chart !== "K") setChartTab("K");
+  const kl = Q.kline;
+  if (!kl || kl.ok === false || !Array.isArray(kl.bars) || !kl.bars.length) { showToast("日K还没加载完成，稍后再点一次"); return; }
+  let w = kWin(kl);
+  let nAll = w.nAll, kShow = w.kShow;
+  let e = -1, x = -1;
+  for (let i = 0; i < nAll; i++) {
+    const d = w.all[i][0];
+    if (d === dIn) e = i;
+    if (d === dOut) x = i;
+  }
+  if (e < 0 && x < 0) { showToast(`日K序列里找不到 ${fm(dIn)}（该笔交易不在当前日K区间内）`); return; }
+  const a = e >= 0 ? e : x;
+  const z = (e >= 0 && x >= e) ? x : (e < 0 ? x : e);
+  // 这笔交易的持仓跨度比当前窗口还长：先放大到能完整装下它的最小档位（60/120/250/全部），
+  // 保证点「图上定位」后 ▲买入、▼卖出（或持仓红条）与逐笔明细里这一行同时出现在图上
+  if (z - a + 1 > kShow) {
+    const pick = [60, 120, 250].find(p => p >= z - a + 1);
+    Q.kBars = pick == null ? 0 : pick;
+    saveKCtrl(); renderKControls();
+    w = kWin(kl); nAll = w.nAll; kShow = w.kShow;
+  }
+  let start;
+  if (z - a + 1 >= kShow) start = a;
+  else start = Math.round((a + z) / 2 - (kShow - 1) / 2);
+  start = Math.max(0, Math.min(nAll - kShow, start));
+  Q.kShift = Math.max(0, nAll - kShow - start);
+  Q.hoverK = null; $("kTip").hidden = true;
+  drawChart();
+  const span = e >= 0 ? `${fm(dIn)} 买 → ${fm(dOut)}${x >= 0 ? "（出场/最新）" : ""}` : `${fm(dOut)} 卖`;
+  showToast(`日线图已定位 ${indShort(ver)} 这笔交易：${span} · 窗口 ${kRangeTxt(kWin(kl))}`);
 }
 function kSyncBack() {
   const b = $("kBackLatest"), h = $("kdragHint");
@@ -3406,6 +3488,7 @@ function drawKPanel(dec) {
     return;
   }
   msg.hidden = true;
+  kAutoFitLatestTrade();
   drawKline(cv, data, Q.hoverK, dec);
   const indOk = !!(Q.ind && Q.ind.ok);
   const curIndVer = (Q.indShow && Q.indShow.size) ? Array.from(Q.indShow)[0] : IND_DEFAULT;
@@ -3445,7 +3528,7 @@ function renderIndLegend() {
   const curVer0 = (show.size ? Array.from(show)[0] : IND_DEFAULT);
   const kwL = kWin(Q.kline);
   const winSetK = new Set(kwL.view.map(b => b[0]));
-  const winTxt = Q.kBars > 0 ? `近 ${kwL.kShow} 日` : "全部";
+  const winTxt = Q.kBars > 0 ? `近 ${kwL.kShow} 日` : `全部 ${kwL.kShow} 日`;
   const rows = IND_LANES.map((v, i) => {
     const b = IND_COLORS[v], sl = IND_SELL[v];
     const dot = `<i style="background:linear-gradient(135deg,${b} 50%,${sl} 50%)"></i>`;
@@ -3455,14 +3538,21 @@ function renderIndLegend() {
   }).join("");
   // 当前显示指标的状态行：当前窗口里可见的买卖交易笔数、最近一笔成交、待入场（最后一根K线满足买入条件、次日开盘买入）
   const trsCur = (Q.ind.trades || {})[curVer0] || [];
+  const isSellTr = t => !!(t.exit && !String(t.reason || "").startsWith("未触发"));
   const buysWin = trsCur.filter(t => t.entry && winSetK.has(t.entry));
-  const sellsWin = trsCur.filter(t => t.exit && !String(t.reason || "").startsWith("未触发") && winSetK.has(t.exit));
+  const sellsWin = trsCur.filter(t => isSellTr(t) && winSetK.has(t.exit));
+  const buysAll = trsCur.filter(t => t.entry).length;
+  const sellsAll = trsCur.filter(isSellTr).length;
+  // 窗口外笔数：买点与卖点都不在当前 K 线窗口内的交易（全部历史 4 笔 vs 默认 120 日窗口只显示 1 笔就是它造成的）
+  const outWin = trsCur.filter(t => !(t.entry && winSetK.has(t.entry)) && !(isSellTr(t) && winSetK.has(t.exit))).length;
   const lastTr = trsCur.length ? trsCur[trsCur.length - 1] : null;
   const holdCur = (Q.ind.positions || {})[curVer0];
   const pendDate = Q.ind.pending_date || Q.ind.as_of || "";
   const curStatus = `<div class="ind-verstat">
     <span>当前显示 <b>${esc(indName(curVer0))}</b></span>
     <span>本窗口（${winTxt}${kwL.canDrag && kwL.shift > 0 ? "，已向左拖 " + kwL.shift + " 根" : ""}）可见：<b>▲买 ${buysWin.length}</b> 笔 · <b>▼卖 ${sellsWin.length}</b> 笔</span>
+    <span>全部历史 <b>${trsCur.length}</b> 笔（<b>▲买 ${buysAll}</b> · <b>▼卖 ${sellsAll}</b>${holdCur ? " · 持仓中" : ""}）</span>
+    ${outWin ? `<span class="warn">另有 ${outWin} 笔在窗口外：点日线图上方「全部」查看，或点下方逐笔明细任一行的「图上定位」</span>` : ""}
     ${holdCur ? `<span class="warn">持仓中</span>（红条「持有」延伸至最新）` : "当前空仓"}
     <span>${lastTr ? `最近一笔：${esc(lastTr.entry)} 买 @${Number(lastTr.entry_px).toFixed(3)} → ${esc(lastTr.exit)} 卖 @${Number(lastTr.exit_px).toFixed(3)}（${btPct(lastTr.ret)}，${esc(lastTr.reason || "")}）` : "该指标暂无成交"}</span>
     ${pend[curVer0] ? `<span><b>${esc(pendDate)}</b> 收盘满足 <b>${esc(indName(curVer0))}</b> 买入条件，按规则次日开盘买入（图上以虚框 ▲ 标出，尚未成交）<span class="pend">待入场</span>${(kwL.canDrag && pendDate && !winSetK.has(pendDate.replace(/-/g, ""))) ? ` <span class="pend-off">当前窗口未显示（拖动窗口到最右即可看到）</span>` : ""}</span>` : ""}
@@ -3850,7 +3940,7 @@ function drawKline(cv, d, hoverIdx, dec) {
     lx += ctx.measureText(txt).width + 12;
   }
   ctx.fillStyle = C.axis;
-  ctx.fillText("近 " + n + " 根", Math.max(lx, px + pw - 52), 11);
+  ctx.fillText((Q.kBars > 0 ? "近 " : "全部 ") + n + " 根", Math.max(lx, px + pw - 52), 11);
 
   // 横轴日期
   const idxs = [0, Math.floor((n - 1) / 2), n - 1];
@@ -4206,6 +4296,13 @@ function initControls() {
   $("qRealtime").addEventListener("click", () => runRealtime(false));
   /* 指标行点击展开/收起逐笔明细（事件委托：展开行 bt-detail 内的表格不触发） */
   $("rtBody").addEventListener("click", e => {
+    // 逐笔明细行 / 「图上定位」按钮：滚到该笔交易（不触发展开/收起）
+    const loc = e.target.closest("[data-loc]");
+    if (loc && loc.dataset.loc && loc.closest("tr.tr-loc, .loc-btn")) {
+      const p = String(loc.dataset.loc).split("|");
+      kLocateTrade(p[0] || "", p[1] || "", p[2] || "");
+      return;
+    }
     const tr = e.target.closest("tr.bt-row");
     if (!tr) return;
     const v = tr.dataset.ver;
