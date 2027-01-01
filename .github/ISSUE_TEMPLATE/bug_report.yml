@@ -1,0 +1,36 @@
+name: 问题反馈
+description: 报告客户端或引擎的异常行为
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 使用平台
+      options:
+        - iOS
+        - macOS
+        - Windows
+        - Linux
+        - 浏览器直连引擎
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      placeholder: "例如 v1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 复现步骤、期望行为、实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志或截图
+      description: 可粘贴引擎日志或截图说明；请勿包含 api_key 等敏感信息

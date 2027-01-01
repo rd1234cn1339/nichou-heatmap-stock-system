@@ -1,0 +1,19 @@
+name: 功能建议
+description: 提出新指标、新视图或跨平台改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 需求背景
+      description: 解决什么看盘或研究问题
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 预期方案
+      description: 具体规则、参数或交互方式（如有公开战法资料请附出处）
+    validations:
+      required: true

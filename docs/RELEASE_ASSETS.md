@@ -1,0 +1,18 @@
+# v1.0.0 发布资产说明
+
+发布资产通过 GitHub Release 附件分发（超过 GitHub 单文件 100 MB 的仓库限制，故不提交进 git）：
+
+| 文件 | 平台 | 说明 |
+|---|---|---|
+| `NiChou-iOS-unsigned.ipa` | iOS | Release 构建，内嵌 CPython 3.15 与引擎；未签名，需自行签名或侧载 |
+| `NiChou-1.0.0-mac-arm64.dmg` | macOS arm64 | 已实测启动并拉起内嵌引擎；未签名 |
+| `NiChou-1.0.0-win-x64-portable.zip` | Windows x64 | 免安装版，含完整引擎；未签名、未写 exe 图标元数据 |
+| `NiChou-1.0.0-linux-x86_64.AppImage` | Linux x86_64 | 含完整引擎；需要 FUSE 或 `--appimage-extract-and-run` |
+| `NiChou-Desktop-Source.zip` | 通用 | 自包含桌面构建源码（含 `engine/`），用于在本机生成带签名的平台安装包 |
+| `SHA256SUMS.txt` | 通用 | 上述资产的 SHA-256 校验和 |
+
+校验方式（macOS / Linux）：
+
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
