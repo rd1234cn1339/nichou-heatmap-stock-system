@@ -34,7 +34,8 @@
 │   └── engine/              与 iOS 完全一致的引擎副本（自包含打包）
 ├── docs/                    架构、策略口径、API、构建与发布说明
 ├── scripts/                 校验与校验和生成脚本
-├── .github/workflows/       三平台自动构建与 Release 发布工作流
+├── .github/ISSUE_TEMPLATE/  Issue 与 PR 模板
+├── docs/build-desktop.workflow.yml.example  三平台自动构建与 Release 发布工作流模板
 └── CHANGELOG.md             版本变更记录
 ```
 

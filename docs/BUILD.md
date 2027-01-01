@@ -30,7 +30,8 @@ npm run dist:linux        # Linux x64 AppImage
 
 ## GitHub Actions 自动构建
 
-推送 `v*` 标签时，`.github/workflows/build-desktop.yml` 在 `macos-latest` / `windows-latest` / `ubuntu-latest` 三个 runner 上并行构建桌面客户端，并自动把产物上传到对应 tag 的 Release。
+仓库内提供 `docs/build-desktop.workflow.yml.example`（三平台 matrix：`macos-latest` / `windows-latest` / `ubuntu-latest`，推送 `v*` 标签时自动构建并上传产物到对应 Release）。
+首次创建仓库时使用的 OAuth token 未包含 `workflow` scope，无法直接提交 `.github/workflows/` 下的文件；在 GitHub 网页端把该 example 文件内容新建为 `.github/workflows/build-desktop.yml` 即可启用自动构建（网页端使用会话鉴权，具备完整权限）。
 
 ## 引擎与宿主版对拍
 
