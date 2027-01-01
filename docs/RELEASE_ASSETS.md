@@ -4,7 +4,6 @@
 
 | 文件 | 平台 | 说明 |
 |---|---|---|
-| `NiChou-iOS-unsigned.ipa` | iOS | Release 构建，内嵌 CPython 3.15 与引擎；未签名，需自行签名或侧载 |
 | `NiChou-1.0.0-mac-arm64.dmg` | macOS arm64 | 已实测启动并拉起内嵌引擎；未签名 |
 | `NiChou-1.0.0-win-x64-portable.zip` | Windows x64 | 免安装版，含完整引擎；未签名、未写 exe 图标元数据 |
 | `NiChou-1.0.0-linux-x86_64.AppImage` | Linux x86_64 | 含完整引擎；需要 FUSE 或 `--appimage-extract-and-run` |

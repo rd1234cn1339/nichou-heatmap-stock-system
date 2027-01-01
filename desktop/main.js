@@ -1,6 +1,5 @@
 /* NiChou 桌面客户端主进程：macOS / Windows / Linux 共用
- * 启动内嵌 Python 行情引擎（engine/server.py），再用 BrowserWindow 加载引擎自带页面。
- * 与 iOS 版共用同一套 engine/ 与 web/，口径与界面完全一致。 */
+ * 启动内嵌 Python 行情引擎（engine/server.py），再用 BrowserWindow 加载引擎自带页面。 */
 const { app, BrowserWindow, Menu, dialog, shell } = require("electron");
 const { spawn } = require("child_process");
 const path = require("path");
@@ -13,10 +12,7 @@ let enginePort = 8765;
 
 function engineDir() {
   if (app.isPackaged) return path.join(process.resourcesPath, "engine");
-  const local = path.join(__dirname, "engine");
-  return fs.existsSync(path.join(local, "engine", "server.py"))
-    ? local
-    : path.join(__dirname, "..", "iOS", "engine");
+  return path.join(__dirname, "engine");
 }
 
 function dataDir() {

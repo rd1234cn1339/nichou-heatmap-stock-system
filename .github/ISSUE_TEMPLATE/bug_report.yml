@@ -8,7 +8,6 @@ body:
     attributes:
       label: 使用平台
       options:
-        - iOS
         - macOS
         - Windows
         - Linux

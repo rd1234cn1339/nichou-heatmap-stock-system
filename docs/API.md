@@ -40,6 +40,6 @@
 ## 自检
 
 ```bash
-cd ios/engine
+cd desktop/engine
 python3 -c "from engine import selftest; selftest.run_selftest()"
 ```

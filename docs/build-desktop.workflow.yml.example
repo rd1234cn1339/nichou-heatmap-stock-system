@@ -46,7 +46,7 @@ jobs:
 
       - name: Verify embedded engine
         run: python -c "from engine import selftest; selftest.run_selftest()"
-        working-directory: ios/engine
+        working-directory: desktop/engine
 
       - name: Build client
         working-directory: desktop

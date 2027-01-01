@@ -1,6 +1,6 @@
 # 大模型热力图选股系统（NiChou）
 
-> 本地运行的 A 股 / ETF 自选股热力图 + 七策略回测 + 筹码峰分析 + 大模型解读客户端，覆盖 **iOS / macOS / Windows / Linux** 四端，共用同一套 Python 行情与回测引擎。
+> 本地运行的 A 股 / ETF 自选股热力图 + 七策略回测 + 筹码峰分析 + 大模型解读桌面客户端，覆盖 **macOS / Windows / Linux** 三平台，共用同一套 Python 行情与回测引擎。
 
 **重要声明**：本项目仅用于技术分析与量化研究学习，不构成任何投资建议。股市有风险，决策请自负。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
@@ -16,22 +16,16 @@
 | 决策面板 | 指标表点击行展开逐笔明细；盈亏比=平均盈利÷平均亏损；最大回撤=最差单笔最大浮亏（与逐笔列同值）；大模型结论区 |
 | 筹码与行情 | 筹码分布、90 根日 K、分时、量比 / 换手 / 成交额 / 市值、自选增删改查 |
 | 模型特性介绍 | 指标按钮下方随选中指标联动展示核心思想、买卖条件、持有逻辑、风险特征、适用场景 |
-| 本地内嵌引擎 | iOS App 内嵌 CPython 3.15；桌面端自动 spawn Python 引擎，无需另开服务器；默认监听 `0.0.0.0:8765`，端口被占顺延至 8766..8774，支持局域网访问 |
+| 本地内嵌引擎 | 桌面端自动 spawn Python 引擎，无需另开服务器；默认监听 `0.0.0.0:8765`，端口被占顺延至 8766..8774，支持局域网访问 |
 
 ## 仓库结构
 
 ```
 .
-├── ios/                     iOS SwiftUI 客户端源码 + Xcode 工程 + 内嵌引擎
-│   ├── NiChou/              Swift 源码（HomeView / TreeMap / WebView / AppModel 等）
-│   ├── NiChou.xcodeproj/    Xcode 工程
-│   ├── engine/              本地行情 / 回测 / AI 引擎（纯 Python 标准库）
-│   ├── EmbedPython.sh       将 Python.xcframework 标准库嵌入 .app
-│   └── parity_check.py      纯 Python 引擎 vs pandas 宿主版对拍脚本
 ├── desktop/                 Electron 桌面客户端（macOS / Windows / Linux）
 │   ├── main.js              主进程：启动内嵌引擎、解析端口、加载页面
 │   ├── package.json         electron-builder 构建配置
-│   └── engine/              与 iOS 完全一致的引擎副本（自包含打包）
+│   └── engine/              本地行情 / 回测 / AI 引擎（纯 Python 标准库，自包含打包）
 ├── docs/                    架构、策略口径、API、构建与发布说明
 ├── scripts/                 校验与校验和生成脚本
 ├── .github/ISSUE_TEMPLATE/  Issue 与 PR 模板
@@ -39,7 +33,7 @@
 └── CHANGELOG.md             版本变更记录
 ```
 
-> `ios/Python.xcframework`（约 148 MB）与构建产物不纳入 git；iOS 编译前需按 [docs/BUILD.md](docs/BUILD.md) 准备该 framework。
+> 构建产物与用户数据不纳入 git。
 
 ## 快速开始
 
@@ -60,7 +54,6 @@ npm run dist:linux        # Linux x64 → AppImage
 
 | 平台 | 资产 |
 |---|---|
-| iOS | `NiChou-iOS-unsigned.ipa`（未签名，需自行签名或侧载） |
 | macOS (arm64) | `NiChou-1.0.0-mac-arm64.dmg` |
 | Windows (x64) | `NiChou-1.0.0-win-x64-portable.zip`（免安装版） |
 | Linux (x86_64) | `NiChou-1.0.0-linux-x86_64.AppImage` |
@@ -69,17 +62,13 @@ npm run dist:linux        # Linux x64 → AppImage
 ### 直接运行引擎 + 浏览器访问
 
 ```bash
-cd ios/engine
+cd desktop/engine
 python3 -c "from engine import start_engine; print(start_engine())"
 # 浏览器打开 http://127.0.0.1:8765/
 # 自检：python3 -c "from engine import selftest; selftest.run_selftest()"
 ```
 
 引擎自带静态页面托管与全部 `/api/*` 路由，详见 [docs/API.md](docs/API.md)。
-
-### iOS 端
-
-Xcode 打开 `ios/NiChou.xcodeproj`，按 [docs/BUILD.md](docs/BUILD.md) 准备 `Python.xcframework` 后编译。App 内置 CPython 3.15 与 `engine/`，启动即拉起本地行情服务，同一 Wi-Fi 下可用 `http://<手机局域网IP>:<端口>/` 访问网页版。
 
 ## 七策略口径（摘要）
 
