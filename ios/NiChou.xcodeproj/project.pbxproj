@@ -1,0 +1,367 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000000000000000000001 /* NiChouApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000001 /* NiChouApp.swift */; };
+		AA0000000000000000000002 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000002 /* Models.swift */; };
+		AA0000000000000000000003 /* API.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000003 /* API.swift */; };
+		AA0000000000000000000004 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000004 /* AppModel.swift */; };
+		AA0000000000000000000005 /* TreeMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000005 /* TreeMap.swift */; };
+		AA0000000000000000000006 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000006 /* HomeView.swift */; };
+		AA0000000000000000000007 /* Sheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000007 /* Sheets.swift */; };
+		AA0000000000000000000008 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000008 /* Assets.xcassets */; };
+		AA0000000000000000000009 /* watchlist.json in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000009 /* watchlist.json */; };
+		AA0000000000000000000010 /* Python.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000011 /* Python.xcframework */; };
+		AA0000000000000000000011 /* Python.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000011 /* Python.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000012 /* PyRuntime.m in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000012 /* PyRuntime.m */; };
+		AA0000000000000000000014 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000006 /* HomeView.swift */; };
+		AA0000000000000000000015 /* engine in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000014 /* engine */; };
+		AA0000000000000000000016 /* CrashLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000091 /* CrashLog.swift */; };
+		AA0000000000000000000017 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000092 /* WebView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		BB0000000000000000000000 /* NiChou.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NiChou.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BB0000000000000000000001 /* NiChouApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NiChouApp.swift; sourceTree = "<group>"; };
+		BB0000000000000000000002 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		BB0000000000000000000003 /* API.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+		BB0000000000000000000004 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		BB0000000000000000000005 /* TreeMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TreeMap.swift; sourceTree = "<group>"; };
+		BB0000000000000000000006 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		BB0000000000000000000007 /* Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sheets.swift; sourceTree = "<group>"; };
+		BB0000000000000000000008 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BB0000000000000000000009 /* watchlist.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = watchlist.json; sourceTree = "<group>"; };
+		BB0000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BB0000000000000000000011 /* Python.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Python.xcframework; sourceTree = "<group>"; };
+		BB0000000000000000000012 /* PyRuntime.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PyRuntime.m; sourceTree = "<group>"; };
+		BB0000000000000000000013 /* PyRuntime.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PyRuntime.h; sourceTree = "<group>"; };
+		BB0000000000000000000091 /* CrashLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashLog.swift; sourceTree = "<group>"; };
+		BB0000000000000000000092 /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
+		BB0000000000000000000014 /* engine */ = {isa = PBXFileReference; explicitFileType = folder; path = engine; sourceTree = "<group>"; };
+		BB0000000000000000000015 /* EmbedPython.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = EmbedPython.sh; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CC0000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000010 /* Python.xcframework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		DD0000000000000000000000 = {
+			isa = PBXGroup;
+			children = (
+				DD0000000000000000000001 /* NiChou */,
+				DD0000000000000000000002 /* Products */,
+				BB0000000000000000000011 /* Python.xcframework */,
+				BB0000000000000000000015 /* EmbedPython.sh */,
+				BB0000000000000000000014 /* engine */,
+			);
+			sourceTree = "<group>";
+		};
+		DD0000000000000000000001 /* NiChou */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000001 /* NiChouApp.swift */,
+				BB0000000000000000000002 /* Models.swift */,
+				BB0000000000000000000003 /* API.swift */,
+				BB0000000000000000000004 /* AppModel.swift */,
+				BB0000000000000000000005 /* TreeMap.swift */,
+				BB0000000000000000000006 /* HomeView.swift */,
+				BB0000000000000000000007 /* Sheets.swift */,
+				BB0000000000000000000091 /* CrashLog.swift */,
+				BB0000000000000000000092 /* WebView.swift */,
+				BB0000000000000000000008 /* Assets.xcassets */,
+				BB0000000000000000000009 /* watchlist.json */,
+				BB0000000000000000000010 /* Info.plist */,
+				DD0000000000000000000003 /* PyEmbed */,
+			);
+			path = NiChou;
+			sourceTree = "<group>";
+		};
+		DD0000000000000000000003 /* PyEmbed */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000012 /* PyRuntime.m */,
+				BB0000000000000000000013 /* PyRuntime.h */,
+			);
+			path = PyEmbed;
+			sourceTree = "<group>";
+		};
+		DD0000000000000000000002 /* Products */ = {
+			isa = PBXGroup;
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000000 /* NiChou.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		EE0000000000000000000001 /* NiChou */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF0000000000000000000001 /* Build configuration list for PBXNativeTarget "NiChou" */;
+			buildPhases = (
+				CC0000000000000000000000 /* Sources */,
+				CC0000000000000000000001 /* Frameworks */,
+				CC0000000000000000000002 /* Resources */,
+				CC0000000000000000000009 /* Embed Python runtime */,
+				CC0000000000000000000008 /* Embed Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NiChou;
+			productName = NiChou;
+			productReference = BB0000000000000000000000 /* NiChou.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EE0000000000000000000000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					EE0000000000000000000001 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = FF0000000000000000000000 /* Build configuration list for PBXProject "NiChou" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh_CN";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				zh_CN,
+			);
+			mainGroup = DD0000000000000000000000;
+			productRefGroup = DD0000000000000000000002 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				EE0000000000000000000001 /* NiChou */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CC0000000000000000000002 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000008 /* Assets.xcassets in Resources */,
+				AA0000000000000000000009 /* watchlist.json in Resources */,
+				AA0000000000000000000015 /* engine in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+		CC0000000000000000000009 /* Embed Python runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed Python runtime";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\n\"$PROJECT_DIR/EmbedPython.sh\" \"$CODESIGNING_FOLDER_PATH\" \"$EFFECTIVE_PLATFORM_NAME\" \"$ARCHS\"\n";
+			showEnvVarsInLog = 0;
+		};
+		CC0000000000000000000008 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				AA0000000000000000000011 /* Python.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* Begin PBXSourcesBuildPhase section */
+		CC0000000000000000000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000001 /* NiChouApp.swift in Sources */,
+				AA0000000000000000000002 /* Models.swift in Sources */,
+				AA0000000000000000000003 /* API.swift in Sources */,
+				AA0000000000000000000004 /* AppModel.swift in Sources */,
+				AA0000000000000000000005 /* TreeMap.swift in Sources */,
+				AA0000000000000000000006 /* HomeView.swift in Sources */,
+				AA0000000000000000000007 /* Sheets.swift in Sources */,
+				AA0000000000000000000012 /* PyRuntime.m in Sources */,
+				AA0000000000000000000016 /* CrashLog.swift in Sources */,
+				AA0000000000000000000017 /* WebView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		GG0000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LLVM_LTO = NO;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		GG0000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LLVM_LTO = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		GG0000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/Python.framework/Headers",
+				);
+				INFOPLIST_FILE = NiChou/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kefans.nichou;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = NiChou/NiChou-Bridging-Header.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		GG0000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(BUILT_PRODUCTS_DIR)/Python.framework/Headers",
+				);
+				INFOPLIST_FILE = NiChou/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kefans.nichou;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = NiChou/NiChou-Bridging-Header.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FF0000000000000000000000 /* Build configuration list for PBXProject "NiChou" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				GG0000000000000000000001 /* Debug */,
+				GG0000000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FF0000000000000000000001 /* Build configuration list for PBXNativeTarget "NiChou" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				GG0000000000000000000003 /* Debug */,
+				GG0000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = EE0000000000000000000000 /* Project object */;
+}

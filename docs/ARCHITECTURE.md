@@ -7,12 +7,14 @@
 | 引擎核心 | `desktop/engine/engine/` | 纯 Python 标准库实现：行情抓取、日K/分时、筹码分布、七策略信号与回测、大模型解读、设置与密钥管理、HTTP 服务 |
 | 网页 UI | `desktop/engine/web/自选股全量清单_2026-12-28.html` | 单文件前端：热力图树图、指数资金条、行情弹窗、K 线与指标、逐笔明细、模型特性区；由引擎直接托管 |
 | 桌面客户端 | `desktop/main.js` | Electron 主进程：spawn Python 引擎、解析实际监听端口、加载 `http://127.0.0.1:<port>/` |
+| iOS 客户端 | `ios/NiChou/` | SwiftUI + WKWebView；`PyEmbed/PyRuntime.m` 在专用常驻 NSThread 上内嵌 CPython 3.15，加载同源 `ios/engine/` |
 
 ## 引擎启动与端口
 
 1. `engine/__init__.py:start_engine(host="0.0.0.0", port=8765, wait=False)` 启动后台 `ThreadingHTTPServer`；若端口被占用则顺延至 8766..8774。
 2. `engine/server.py` 在启动时执行 `_prepare_data()`（载入种子自选清单、检查日K与离线快照），并托管 `web/` 静态资源。
 3. Electron 通过 `child_process.spawn` 启动 `engine/server.py`，解析 stdout 中的监听地址与端口，并设置 `NICHOU_DATA_DIR` 与 `NICHOU_PYTHON`。
+4. iOS 端由 `PyRuntimeStart()` 派发到专用常驻 NSThread（`nichou-python`）：`Py_PreInitialize` → `Py_InitializeFromConfig`（每进程最多一次）→ 注入 `sys.path` → `import engine` → `engine.start_engine()` → `PyEval_SaveThread()` 释放 GIL。初始化后若后续步骤失败，只在同一线程用 `PyEval_RestoreThread` / `PyGILState_Ensure` 恢复 GIL 重试，绝不重复 `Py_InitializeFromConfig`（规避 CPython 3.15 `pyinit_core_reconfigure` 的线程状态错误）。`0.0.0.0` 绑定失败时自动回退 `127.0.0.1`。
 
 ## 数据目录
 

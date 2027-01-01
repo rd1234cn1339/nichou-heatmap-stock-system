@@ -2,6 +2,17 @@
 
 本项目版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.0.1] - 2027-01-01
+
+恢复并更新全部四端客户端（iOS / macOS / Windows / Linux），修复 iOS 内嵌引擎在真机上的启动失败与实时信号同步问题。
+
+### 修复
+
+- **iOS 内嵌引擎「failed to read thread state」**：CPython 3.15 在未 `Py_FinalizeEx()` 的情况下被 Swift 重复调用 `Py_InitializeFromConfig`，进入 `pyinit_core_reconfigure` 后读不到当前线程状态，且覆盖首次真实错误。改为专用常驻 `nichou-python` NSThread 承载全部 Python C API；一个进程内 `Py_InitializeFromConfig` 最多调用一次，重试只在同线程恢复已有 GIL；首次错误保留并追加落盘 `py_runtime.log`。
+- **iOS 后台回收误报崩溃**：新增 `background.flag` 区分「进入后台后被系统回收（iOS 正常生命周期）」与真正崩溃信号；设置页「上次运行（崩溃诊断）」同时展示 Python 日志尾部。
+- **本地网络权限拒绝导致引擎起不来**：`engine/server.py` 的 `0.0.0.0` 绑定失败时自动回退 `127.0.0.1`，保证 App 内引擎可用（仅局域网访问不可用）。
+- **实时计算后 K 线买卖信号与决策面板不同步**：引入 `Q.indRealtime` 实时态锁与单一真源，旧 `/api/indicator`、`/api/backtest` 在途请求不得回退实时信号；今日实时 bar 幂等合并进 K 线。
+
 ## [1.0.0] - 2027-01-01
 
 首个 GitHub 标准发布版本（macOS / Windows / Linux 三桌面端，含内嵌引擎）。iOS 端因存在待修复问题暂未随本版发布。

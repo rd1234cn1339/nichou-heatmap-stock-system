@@ -296,23 +296,31 @@ def serve(host: str = "0.0.0.0", port: int = 8765, wait: bool = True):
     http://<本机局域网IP>:<端口>/ 即可使用；本机 127.0.0.1 / localhost 同样可访问。
     只想本机访问时，把 settings.json 的 server.host 改成 127.0.0.1 并重启引擎即可。
     """
+    # iOS 真机若用户拒绝「本地网络」权限，0.0.0.0 可能 bind 失败；
+    # 此时自动回退 127.0.0.1，保证 App 内嵌引擎本身仍可用（仅局域网访问不可用）。
     if host in ("", "localhost", "127.0.0.1", "::1"):
-        bind = "127.0.0.1"
+        bind_candidates = ["127.0.0.1"]
     elif host == "0.0.0.0":
-        bind = "0.0.0.0"
+        bind_candidates = ["0.0.0.0", "127.0.0.1"]
     else:
-        bind = host
+        bind_candidates = [host, "127.0.0.1"]
     httpd = None
+    bind = bind_candidates[0]
     chosen = port
-    for p in range(port, port + 10):
-        try:
-            httpd = _ReuseThreadingHTTPServer((bind, p), Handler)
-            chosen = p
+    last_err = None
+    for candidate in bind_candidates:
+        for p in range(port, port + 10):
+            try:
+                httpd = _ReuseThreadingHTTPServer((candidate, p), Handler)
+                bind, chosen = candidate, p
+                break
+            except OSError as e:  # noqa: BLE001
+                last_err = e
+                continue
+        if httpd is not None:
             break
-        except OSError:
-            continue
     if httpd is None:
-        raise RuntimeError(f"端口 {port}~{port + 9} 都被占用，无法启动内嵌行情引擎")
+        raise RuntimeError(f"端口 {port}~{port + 9} 都被占用，无法启动内嵌行情引擎（{last_err}）")
     market.SERVER_STATE["host"] = bind
     market.SERVER_STATE["port"] = chosen
     _log(f"nichou engine listening on http://{bind}:{chosen} (items={len(STORE.items)})")

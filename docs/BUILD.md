@@ -21,6 +21,18 @@ npm run dist:linux        # Linux x64 AppImage
 
 代码签名：仓库不含 Developer ID / Windows 证书，未签名包首次启动需系统放行；正式分发请配置 `CSC_LINK` / `CSC_KEY_PASSWORD` 或在 GitHub Actions Secrets 中配置。
 
+## iOS（Xcode，macOS 主机）
+
+`ios/` 内含 SwiftUI 源码、Xcode 工程、`EmbedPython.sh` 与同源 `engine/`。因 CPython 3.15 的 `Python.xcframework` 体积较大，不纳入 git；构建前请按 beeware Python-Apple-support 生成 `Python.xcframework`（含 `ios-arm64` 与 `ios-arm64_x86_64-simulator` 两个 slice），放到 `ios/Python.xcframework/`：
+
+```bash
+cd ios
+xcodebuild -project NiChou.xcodeproj -scheme NiChou -configuration Release \
+  -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+```
+
+`EmbedPython.sh` 会自动把标准库与 68 个扩展 framework 装入 `.app`（真机走 `Frameworks/<mod>.framework` + `.fwork` 占位）。未签名 IPA 需用自己的 Apple 开发者证书重签名安装，且必须一并签名 `Frameworks/` 下全部 framework。
+
 ## GitHub Actions 自动构建
 
 仓库内提供 `docs/build-desktop.workflow.yml.example`（三平台 matrix：`macos-latest` / `windows-latest` / `ubuntu-latest`，推送 `v*` 标签时自动构建并上传产物到对应 Release）。

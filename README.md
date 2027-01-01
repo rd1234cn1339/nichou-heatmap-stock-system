@@ -1,6 +1,6 @@
 # 大模型热力图选股系统（NiChou）
 
-> 本地运行的 A 股 / ETF 自选股热力图 + 七策略回测 + 筹码峰分析 + 大模型解读桌面客户端，覆盖 **macOS / Windows / Linux** 三平台，共用同一套 Python 行情与回测引擎。
+> 本地运行的 A 股 / ETF 自选股热力图 + 七策略回测 + 筹码峰分析 + 大模型解读客户端，覆盖 **iOS / macOS / Windows / Linux** 四端，共用同一套纯 Python 行情与回测引擎（iOS 端内嵌 CPython 3.15，无需电脑开服务）。
 
 **重要声明**：本项目仅用于技术分析与量化研究学习，不构成任何投资建议。股市有风险，决策请自负。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
@@ -26,6 +26,11 @@
 │   ├── main.js              主进程：启动内嵌引擎、解析端口、加载页面
 │   ├── package.json         electron-builder 构建配置
 │   └── engine/              本地行情 / 回测 / AI 引擎（纯 Python 标准库，自包含打包）
+├── ios/                     iOS 原生客户端（SwiftUI + WKWebView + 专用线程内嵌 CPython 3.15）
+│   ├── NiChou/              SwiftUI 页面、内嵌引擎启动器 PyEmbed/PyRuntime.m、崩溃诊断
+│   ├── EmbedPython.sh       将标准库与 68 个扩展 framework 装入 .app
+│   ├── engine/              与桌面端同源的行情 / 回测引擎
+│   └── NiChou.xcodeproj/    Xcode 工程（构建需自备 Python.xcframework，见 docs/BUILD.md）
 ├── docs/                    架构、策略口径、API、构建与发布说明
 ├── scripts/                 校验与校验和生成脚本
 ├── .github/ISSUE_TEMPLATE/  Issue 与 PR 模板
@@ -54,10 +59,25 @@ npm run dist:linux        # Linux x64 → AppImage
 
 | 平台 | 资产 |
 |---|---|
+| iOS (arm64) | `NiChou-iOS-unsigned.ipa`（未签名，需自行签名安装；内嵌引擎已就绪需允许「本地网络」） |
 | macOS (arm64) | `NiChou-1.0.0-mac-arm64.dmg` |
 | Windows (x64) | `NiChou-1.0.0-win-x64-portable.zip`（免安装版） |
 | Linux (x86_64) | `NiChou-1.0.0-linux-x86_64.AppImage` |
 | 桌面构建源码 | `NiChou-Desktop-Source.zip`（含 `engine/`，在对应平台 `npm install && npm run dist:*`） |
+
+### iOS（iPhone / iPad）
+
+直接下载 Release 中的 `NiChou-iOS-unsigned.ipa` 并用自己的 Apple 开发者证书重签名安装（IPA 未签名；重签时须包含 `Frameworks/` 下 69 个 framework，否则内嵌扩展模块无法加载）。首次启动请允许 iOS 的「本地网络」权限；默认连接内嵌引擎 `127.0.0.1:8765`，无需电脑。
+
+从源码构建需要 Xcode 16+ 与 beeware Python-Apple-support 的 `Python.xcframework`（CPython 3.15，体积较大不纳入 git），放到 `ios/Python.xcframework/` 后执行：
+
+```bash
+cd ios
+xcodebuild -project NiChou.xcodeproj -scheme NiChou -configuration Release \
+  -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+```
+
+详见 [docs/BUILD.md](docs/BUILD.md) 与 [ios/README.md](ios/README.md)。
 
 ### 直接运行引擎 + 浏览器访问
 
