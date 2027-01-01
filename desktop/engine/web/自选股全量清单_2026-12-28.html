@@ -2162,7 +2162,7 @@ const Q = { open:false, row:null, quote:null, intraday:null, kline:null, ind:nul
             chart:"K", kBars:_kctrl.kBars, kSizeIdx:_kctrl.kSizeIdx, kShift:0, drag:null, bt:null, btErr:null,
             hoverI:null, hoverK:null, geomI:null, geomK:null, timer:null, seq:0,
             chip:null, chipErr:null, chipBusy:false, chipFor:null, chipTip:null, chipDraw:null,
-            rt:null, rtErr:null, rtBusy:false, rtExpand:null,
+            rt:null, rtErr:null, rtBusy:false, rtExpand:null, indRealtime:false,
             ds:null, dsSource:"ths", dsBusy:false, dsSeq:0, settings:null };
 const C = { up:"#c0352b", down:"#18885a", flat:"#64736b", grid:"#ece5d7", axis:"#8b978f", ink:"#1d2a26",
             avg:"#d3982c", ma5:"#d3982c", ma10:"#2c5d87", ma20:"#7a4a8c", pre:"#9aa69f" };
@@ -2362,7 +2362,7 @@ function openQuote(code) {
   if (!Q.ds) loadDatasource(false);
   if (!Q.settings) loadSettings(false);
   Q.quote = null; Q.intraday = null; Q.kline = null; Q.ind = null; Q.indShow = null;
-  Q.chart = "K"; Q.bt = null; Q.btErr = null; Q.rt = null; Q.rtErr = null; Q.rtBusy = false; Q.rtExpand = null; Q.aiRev = null; Q.klineBase = null;
+  Q.chart = "K"; Q.bt = null; Q.btErr = null; Q.rt = null; Q.rtErr = null; Q.rtBusy = false; Q.rtExpand = null; Q.aiRev = null; Q.klineBase = null; Q.indRealtime = false;
   Q.chip = null; Q.chipErr = null; Q.chipBusy = false; Q.chipFor = null; chipTipHide();
   Q.margin = null; $("decMargin").hidden = true; $("decKpi").hidden = true;
   $("rtBody").innerHTML = DIRECT
@@ -2406,7 +2406,7 @@ function openQuote(code) {
 }
 function closeQuote() {
   Q.open = false; Q.seq++; Q.hoverI = null; Q.hoverK = null; Q.geomI = null; Q.geomK = null;
-  Q.kShift = 0; Q.drag = null;
+  Q.kShift = 0; Q.drag = null; Q.indRealtime = false;
   $("chartBoxK").classList.remove("dragging");
   clearInterval(Q.timer); Q.timer = null;
   $("qMask").hidden = true;
@@ -2531,6 +2531,7 @@ async function applyDatasource() {
   Q.dsBusy = false;
   if (!ok) return;
   Q.klineBase = null;   // 新数据源的日K，丢弃旧兜底基线
+  Q.indRealtime = false; Q.ind = null;   // 旧实时计算结果基于旧数据源，失效后回退到日K口径
   refreshQuote();
   if (Q.rt) { Q.rt = null; Q.rtErr = null; $("rtBody").innerHTML = ""; }
 }
@@ -2556,7 +2557,7 @@ function initDatasourceUI() {
     const pick = panel.querySelector('#dsOpts .dsopt[aria-pressed="true"]');
     const want = pick ? pick.dataset.dsOpt : $("dsSelect").value;
     const ok = await saveDatasource(want);
-    if (ok) { Q.klineBase = null; refreshQuote(); }
+    if (ok) { Q.klineBase = null; Q.indRealtime = false; Q.ind = null; refreshQuote(); }
   });
   $("dsTest").addEventListener("click", async () => {
     // 用表单里当前填写的内容做草稿探活：不保存、不改变当前生效数据源与已加载的行情
@@ -2913,11 +2914,28 @@ async function fetchIntraday(seq, row) {
   if (Q.hoverI !== null) { Q.hoverI = null; $("intraTip").hidden = true; }
   drawChart();
 }
+/* 把实时报价对应的今日 bar 并入日K（离线基准快照保存在 Q.klineBase），
+   保证 K 线日期与实时计算 Q.ind.trades 的 entry/exit 日期严格对齐。
+   resetBase=true 时以刚拉到的日K为新基线（fetchKline 刷新场景）。 */
+function mergeTodayBar(rt, resetBase) {
+  const q = (rt && rt.quote) || {};
+  if (!q.update_time || q.price == null) return false;
+  if (!Q.kline || !Array.isArray(Q.kline.bars)) return false;
+  const dt = String(q.update_time).slice(0,10).replace(/-/g,'');
+  if (!/^\d{8}$/.test(dt)) return false;
+  if (resetBase || !Q.klineBase) Q.klineBase = JSON.parse(JSON.stringify(Q.kline));
+  const base = Q.klineBase, bars = (base.bars || []).filter(b => b && b[0] !== dt);
+  bars.push([dt, q.open, q.high, q.low, q.price, q.vol, q.amount]);
+  bars.sort((a,b) => a[0] < b[0] ? -1 : 1);
+  Q.kline = {...base, bars};
+  return true;
+}
 async function fetchKline(seq, row) {
   try {
     const j = await getJSON(`/api/kline?code=${row.代码}&type=${encodeURIComponent(row.类型)}${dsQuery()}`, {timeout: 25000});
     if (seq !== Q.seq || !Q.open) return;
     Q.kline = j.ok ? j : {ok:false, error: j.error || "日K获取失败"};
+    if (Q.indRealtime && Q.rt && Q.rt.realtime) mergeTodayBar(Q.rt.realtime, true);
   } catch (e) {
     if (seq !== Q.seq || !Q.open) return;
     Q.kline = {ok:false, error: e.message || "日K获取失败"};
@@ -2947,6 +2965,8 @@ async function fetchChip(seq, row) {
 }
 async function fetchIndicator(seq, row) {
   if (DIRECT) { Q.ind = {ok:false, error:"直连模式无策略指标（需要本地引擎计算）"}; return; }
+  // 实时计算已生效：禁止旧日K指标请求回退 Q.ind（否则 K 线 ▲买/▼卖 与决策面板实时结果脱节）
+  if (Q.indRealtime) return;
   try {
     const j = await getJSON(`/api/indicator?code=${row.代码}`, {timeout: 30000});
     if (seq !== Q.seq || !Q.open) return;
@@ -3027,6 +3047,7 @@ function setChartTab(which) {
 /* 行情弹窗图下方：七个指标回测（统计 + 逐笔明细 + DeepSeek 解读），主页面回测按钮已移除 */
 async function fetchQuoteBacktest(seq, row) {
   if (DIRECT) return;   // 直连模式：面板已在 openQuote 里写明「需要本地引擎」，不请求
+  if (Q.indRealtime) return;   // 实时态：决策面板已持有同源 realtime backtest，禁止旧日K回测覆盖
   try {
     const j = await getJSON("/api/backtest", {method: "POST", body: {code: row.代码}, timeout: 60000});
     if (seq !== Q.seq || !Q.open) return;
@@ -3085,27 +3106,40 @@ async function runRealtime(force) {
     }
     if (!j || !j.ok) throw new Error((j && j.error) || "实时计算失败");
     Q.rt = j;
-    // 用实时重算结果替换日K上的交易标记与持仓条
+    // 单一真源：同一次实时计算返回的 realtime + backtest 同时驱动决策面板与 K 线 ▲买/▼卖、持仓红条。
+    // 之后 Q.indRealtime=true 会锁住实时口径，防止 fetchIndicator / fetchQuoteBacktest / refreshQuote 回退旧日K信号。
     if (j.realtime && j.realtime.ok) {
       Q.ind = j.realtime;
+      Q.indRealtime = true;
+      Q.kShift = 0;   // 实时计算后回到最新窗口，确保新增买卖信号立即可见
       if (!Q.indShow || !Q.indShow.size) Q.indShow = new Set([IND_DEFAULT]);
-      // 把今日实时 bar 并入日K（用于绘制与悬停），离线基准快照保存在 Q.klineBase
-      const rt = j.realtime, q = rt.quote || {};
-      if (q.update_time && q.price != null) {
-        const dt = String(q.update_time).slice(0,10).replace(/-/g,'');
-        if (Q.kline && Array.isArray(Q.kline.bars)) {
-          if (!Q.klineBase) Q.klineBase = JSON.parse(JSON.stringify(Q.kline));
-          const base = Q.klineBase, bars = (base.bars || []).filter(b => b && b[0] !== dt);
-          const fac = 1; // 当日实时量口径与日K一致
-          bars.push([dt, q.open, q.high, q.low, q.price, q.vol, q.amount]);
-          bars.sort((a,b) => a[0] < b[0] ? -1 : 1);
-          Q.kline = {...base, bars};
-        }
-      }
+      mergeTodayBar(Q.ind);
     }
     // 同步刷新指标表（含逐笔明细与大模型结论，同一块 rtBody 内一起重画）
     if (j.backtest && j.backtest.ok) {
       Q.bt = j.backtest; Q.btErr = null;
+      // 兜底：若接口只给回测未给 realtime，仍用同源逐笔重建 Q.ind，避免表格有信号而 K 线图无标记
+      if (!Q.indRealtime) {
+        const trades = {}, counts = {}, positions = {};
+        for (const v of IND_LANES) {
+          const bv = (j.backtest.versions || []).find(x => x.version === v);
+          const recs = bv ? (bv.trades || []) : [];
+          trades[v] = recs.map(t => ({
+            sig: String(t.sig_date || "").replace(/-/g, ""),
+            entry: String(t.entry_date || "").replace(/-/g, ""),
+            exit: String(t.exit_date || "").replace(/-/g, ""),
+            entry_px: t.entry_px, exit_px: t.exit_px, ret: t.ret, days: t.days, reason: t.reason || ""
+          }));
+          counts[v] = (bv && bv.summary && bv.summary.n) || trades[v].length;
+          positions[v] = !!(bv && bv.holding);
+        }
+        Q.ind = {ok:true, code:j.backtest.code, as_of:j.backtest.end, signals:[],
+                 trade_counts:counts, trades, positions, pending:{}, pending_date:j.backtest.end};
+        Q.indRealtime = true;
+        Q.kShift = 0;
+        if (!Q.indShow || !Q.indShow.size) Q.indShow = new Set([IND_DEFAULT]);
+        mergeTodayBar(j.realtime);
+      }
     }
     renderRealtime();
     fetchChip(seq, row);
