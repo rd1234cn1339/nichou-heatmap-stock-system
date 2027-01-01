@@ -62,10 +62,12 @@ npm run dist:linux        # Linux x64 → AppImage
 | 平台 | 资产 |
 |---|---|
 | iOS (arm64) | `NiChou-iOS-unsigned.ipa`（未签名，需自行签名安装；内嵌引擎已就绪需允许「本地网络」） |
-| macOS (arm64) | `NiChou-1.0.0-mac-arm64.dmg` |
-| Windows (x64) | `NiChou-1.0.0-win-x64-portable.zip`（免安装版） |
-| Linux (x86_64) | `NiChou-1.0.0-linux-x86_64.AppImage` |
+| macOS (arm64) | `NiChou-1.0.3-mac-arm64.dmg` |
+| Windows (x64) | `NiChou-1.0.3-win-x64-portable.zip`（免安装版） |
+| Linux (x86_64) | `NiChou-1.0.3-linux-x86_64.AppImage` |
 | 桌面构建源码 | `NiChou-Desktop-Source.zip`（含 `engine/`，在对应平台 `npm install && npm run dist:*`） |
+
+> 各平台客户端版本号与 Release 标签一致（当前 `1.0.3`）：桌面端取自 `desktop/package.json`，iOS 取自 `Info.plist`（`CFBundleShortVersionString 1.0.3` / `CFBundleVersion 4`），引擎 `__version__` 与页面「设置 → 关于」同步显示。发版前用 `bash scripts/bump_version.sh <版本>` 统一改版本号，`scripts/release_check.sh` 会校验全部位置一致。
 
 ### iOS（iPhone / iPad）
 

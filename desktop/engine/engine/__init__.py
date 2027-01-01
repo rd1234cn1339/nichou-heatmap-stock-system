@@ -18,8 +18,10 @@ SwiftUI 代码按原地址 http://127.0.0.1:8765 访问即可，不需要电脑�
 入口：python -c "import engine; engine.start_engine()"
 """
 
-__all__ = ["start_engine", "main"]
-__version__ = "1.0.0"
+__all__ = ["start_engine", "main", "__version__"]
+# 客户端统一版本号（唯一真源）：桌面端 package.json、iOS Info.plist / MARKETING_VERSION、
+# 页面「关于」与 GitHub Release 标签均须与此一致，由 scripts/bump_version.sh 一并更新。
+__version__ = "1.0.3"
 
 
 def start_engine(host: str = "0.0.0.0", port: int = 8765, wait: bool = False):

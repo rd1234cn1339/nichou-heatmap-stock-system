@@ -470,9 +470,11 @@ def export_csv() -> bytes:
 
 
 def engine_info() -> dict:
+    from . import __version__
+
     with STORE.lock:
         n = len(STORE.items)
-    return {"ok": True, "engine": "nichou-embedded", "version": "2.0.0", "items": n,
+    return {"ok": True, "engine": "nichou-embedded", "version": __version__, "api_version": "2.0.0", "items": n,
             "sources": SOURCE_LABELS, "time": time.strftime("%Y-%m-%d %H:%M:%S"),
             "features": ["heatmap", "quote", "kline", "intraday", "lookup", "indicator", "chip",
                          "realtime", "backtest", "margin", "ai_review", "realtime_ai",

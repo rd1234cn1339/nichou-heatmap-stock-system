@@ -1387,6 +1387,7 @@ const DIRECT_BUILTIN = [{"序号":1,"代码":"513290","名称":"纳指生物科�
 const DIRECT_BK = {"880471": "BK0475", "880472": "BK0448"};
 const DIRECT_BK_NAME = {"880471": "银行", "880472": "通信设备"};
 const DIRECT_LS_KEY = "wl_direct_items_v1";
+const APP_VER = "1.0.3";     // 客户端版本号：与引擎 __version__、桌面 package.json、iOS Info.plist、GitHub Release 标签保持一致
 let DIRECT = false;          // true = 直连公网行情（无本地引擎）
 let DIRECT_ITEMS = null;     // 直连模式下的自选清单（localStorage 持久化）
 const DIRECT_PUB = "直接连接腾讯/东财行情服务器（无本地引擎）";
@@ -1761,7 +1762,7 @@ async function getJSON(path, opts = {}) {
               custom: {}, tdx: {}};
     }
     if (ep === "offline") return {count: 0, updated_at: "", dir: "（直连模式无本地离线目录）"};
-    if (ep === "info") return {engine: "direct-web", version: "1.0.0", items: DIRECT_ITEMS.length, direct: true};
+    if (ep === "info") return {engine: "direct-web", version: APP_VER, items: DIRECT_ITEMS.length, direct: true};
     return directUnsupported(path);
   }
   if (API_BASE === null) throw new Error("未连接本地行情服务");
@@ -4901,6 +4902,9 @@ function hmOpenInfo(kind) {
     $("hmInfoTitle").textContent = "关于";
     html += `<p>本页把自选清单画成<b>深色市值热力图</b>：<b>面积</b> = 总市值（√ 压缩，避免单只超大市值独占版面；指数/板块指数无总市值，用成交额），<b>颜色</b> = 当前涨幅（红涨绿跌），按<b>行业</b>分块；每格显示名称、现价与涨幅。</p>`;
     html += `<h4>操作</h4><p>悬停看 现价 / 昨收 / 市值 / 当前涨幅 / 3日涨幅 / 量比 / 成交额；滚轮可无级缩放；右键复原；双击方格进入行情（日K · 分时 · 交易 · 回测）。右上角「股票清单」打开完整自选表（搜索 / 筛选 / 增删 / 板块合计 / 刷新行情 / 导出）。本弹窗从右上角「设置 → 关于」打开。</p>`;
+    html += `<h4>版本</h4>`;
+    html += `<div class="kv"><span>客户端版本</span><b>v${esc(APP_VER)}</b></div>`;
+    html += `<div class="kv"><span>引擎版本</span><b id="abEngVer">${DIRECT ? "浏览器直连（无本地引擎）" : "读取中…"}</b></div>`;
     html += `<h4>数据口径</h4>`;
     html += `<div class="kv"><span>行情来源</span><b>${esc(HM.source || "—")}</b></div>`;
     html += `<div class="kv"><span>快照时间</span><b>${HM.ts ? new Date(HM.ts * 1000).toLocaleString("zh-CN") : "离线"}</b></div>`;
@@ -4910,6 +4914,12 @@ function hmOpenInfo(kind) {
     html += `<p style="color:var(--mut);font-size:12px;margin-top:6px">市值、涨幅来自行情快照（盘中约每 20 秒刷新）；3 日涨幅按前复权日K收盘价计算。仅供研究参考，不构成投资建议。</p>`;
   }
   $("hmInfoBody").innerHTML = html;
+  if (kind !== "mkt" && !DIRECT && API_BASE !== null) {
+    getJSON("/api/info").then(j => {
+      const el = $("abEngVer");
+      if (el) el.textContent = (j && j.ok && j.version) ? ("v" + j.version) : "未知";
+    }).catch(() => { const el = $("abEngVer"); if (el) el.textContent = "未知"; });
+  }
   // 关于与板块合计并入设置弹窗内的折叠区，不再单独弹出窗口
   const sec = $("setInfoSec");
   if (sec) {

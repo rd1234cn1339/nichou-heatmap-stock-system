@@ -13,6 +13,11 @@
 - **模型调用失败兜底**：不覆盖离线文件；若离线有上次成功结论则沿用，并在 `ai_error` 中返回错误供前端提示（`ai_reused: true`）。
 - **前端标签与状态行**：完成态区分「实时重算 · 大模型结论沿用」与「实时重算 · 大模型已更新」；失败沿用显示「（模型调用失败，已沿用上次结论）」；状态行显示重算耗时 `重算 X s` 与大模型耗时 `大模型 Y s`（或沿用结论的生成时间）；结论区标注沿用来源时间。
 
+### 打包与版本
+
+- **全平台客户端版本号统一为 `1.0.3`**（此前随 v1.0.1 / v1.0.2 / v1.0.3 多次重新打包时，各端版本号一直停留在 `1.0.0`）：桌面端 `desktop/package.json` → `1.0.3`（安装包文件名随之变为 `NiChou-1.0.3-*`，macOS Info.plist 同步为 `1.0.3`）；iOS `Info.plist` 的 `CFBundleShortVersionString` → `1.0.3`、`CFBundleVersion` → `4`，Xcode 工程 `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` 同步；引擎 `__version__` → `1.0.3`，`/api/info` 的 `version` 改为返回该值（另保留 `api_version: "2.0.0"`）；页面「设置 → 关于」新增「版本」区显示客户端版本与引擎版本。
+- **防再次漂移**：新增 `scripts/bump_version.sh <版本> [build]` 一条命令同步所有位置；`scripts/release_check.sh` 增加第 4 步版本一致性校验（CHANGELOG 顶部 / `package.json` / `package-lock.json` / 两处引擎 `__version__` / iOS `Info.plist` / Xcode `MARKETING_VERSION` / 两处页面 `APP_VER` 必须全部相等）。
+
 ## [1.0.2] - 2027-01-01
 
 修复「K 线图上的买入/卖出点与大模型算出来的每笔交易对不上」。
