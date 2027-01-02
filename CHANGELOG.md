@@ -2,6 +2,24 @@
 
 本项目版本遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [1.0.4] - 2027-01-02
+
+界面按 Apple Human Interface Guidelines（Apple HIG）全面改版，**DOM 结构与交互逻辑零改动**，仅调整样式与配色。
+
+### 界面（UI）
+
+- **语义化设计令牌**：原先约 130 个硬编码十六进制色值统一迁移为 `--a-*` 语义变量（`--a-bg` / `--a-bg-cell` / `--a-label` / `--a-label-2` / `--a-sep` / `--a-accent` / `--a-accent-text` / `--a-red` / `--a-green` 等），并保留旧变量名兼容。
+- **浅色 / 深色双主题**：新增整套 `@media (prefers-color-scheme: dark)` 令牌（`#000` 分组底、`#1c1c1e` 卡片、系统红绿 `#ff453a` / `#30d158`），全部跟随系统外观自动切换；应用内不提供明暗开关。
+- **Apple 风格组件层**：SF / 苹方系统字体栈；`:focus-visible` 3px 焦点环；分段控件（9px 圆角、2px 轨道，用于「日线图 / 分时图」与周期 / 大小切换）；22px 分组卡片、18px 弹窗圆角；填充式表单控件；胶囊 toast；悬停信息卡改为深色 popover；主按钮蓝底（`#0071ec`）与 tinted 次按钮。
+- **热力图主页**：常暗底色修正为 Apple 深色语义色（`#000` / `#1c1c1e` / 系统红绿），标题去掉金色渐变改用系统标题字重，顶部工具栏改为毛玻璃材质（`backdrop-filter: blur(24px) saturate(180%)`，`prefers-reduced-transparency` 时回落实色），热力图方块改为 3px 圆角、去描边（面积与涨跌颜色逻辑不变）。
+- **图表画布主题化**：日线图 / 分时图 canvas 内写死的底色、栅格、坐标轴与 ▲买 / ▼卖 标记颜色改由 CSS 变量 `--chart-*` 读取，随浅 / 深色主题自适应；JS 调色板（`C` / `CHIP_C` / `IND_COLORS` / `IND_SELL`）改为读取 `getComputedStyle` 的 getter。
+- **无障碍**：正文 15px；触屏 / 窄屏命中区提升到 44px；响应 `prefers-reduced-motion`（关闭动画）、`prefers-reduced-transparency`、`prefers-contrast: more`（提高次级文字与分隔线对比度）；次级文字对比度按 4.5:1 校核。
+- **窄屏（≤560px）**：行情弹窗全屏贴边；8 格行情自选 5 列紧凑网格；图表标签恢复横向分段、说明文字独占一行、操作按钮自然换行（修复原窄屏下 `.qtabs` 内容被压成竖排的问题）；弹窗内边距不再被矮屏规则覆盖。
+
+### 打包与版本
+
+- 全平台客户端版本号升至 `1.0.4`（iOS `CFBundleVersion` 5）：桌面 `package.json` / `package-lock.json`、引擎 `__version__`、iOS `Info.plist` 与 Xcode 工程、页面内联 `APP_VER`；技能包 `version` 同步 `1.0.4`。
+
 ## [1.0.3] - 2027-01-01
 
 修复「行情页只有『用大模型重新计算』稳定生效，『实时计算（模型名）』不一定有效」。

@@ -19,6 +19,7 @@
 | 实时计算两个按钮 | 「实时计算（模型名）」总是按最新行情重算七个指标交易 / 逐笔 / 回测，大模型结论仅在交易事实（签名 `ai_sig`）变化、缺失、跨日或换模型时自动更新并落盘，未变时沿用并标注生成时间；「用大模型重新计算」无条件重算并重新调用大模型；模型失败时沿用上次成功结论并提示 |
 | 模型特性介绍 | 指标按钮下方随选中指标联动展示核心思想、买卖条件、持有逻辑、风险特征、适用场景 |
 | 本地内嵌引擎 | 桌面端自动 spawn Python 引擎，无需另开服务器；默认监听 `0.0.0.0:8765`，端口被占顺延至 8766..8774，支持局域网访问 |
+| 界面（Apple HIG） | 按 Apple 人机界面指南改版：语义化设计令牌、浅色 / 深色双主题（跟随系统）、分段控件、22px 分组卡片、毛玻璃工具栏、深色 popover 与 44px 触控命中区；图表画布随主题自适应；DOM 与交互逻辑不变 |
 
 ## 仓库结构
 
@@ -62,12 +63,12 @@ npm run dist:linux        # Linux x64 → AppImage
 | 平台 | 资产 |
 |---|---|
 | iOS (arm64) | `NiChou-iOS-unsigned.ipa`（未签名，需自行签名安装；内嵌引擎已就绪需允许「本地网络」） |
-| macOS (arm64) | `NiChou-1.0.3-mac-arm64.dmg` |
-| Windows (x64) | `NiChou-1.0.3-win-x64-portable.zip`（免安装版） |
-| Linux (x86_64) | `NiChou-1.0.3-linux-x86_64.AppImage` |
+| macOS (arm64) | `NiChou-1.0.4-mac-arm64.dmg` |
+| Windows (x64) | `NiChou-1.0.4-win-x64-portable.zip`（免安装版） |
+| Linux (x86_64) | `NiChou-1.0.4-linux-x86_64.AppImage` |
 | 桌面构建源码 | `NiChou-Desktop-Source.zip`（含 `engine/`，在对应平台 `npm install && npm run dist:*`） |
 
-> 各平台客户端版本号与 Release 标签一致（当前 `1.0.3`）：桌面端取自 `desktop/package.json`，iOS 取自 `Info.plist`（`CFBundleShortVersionString 1.0.3` / `CFBundleVersion 4`），引擎 `__version__` 与页面「设置 → 关于」同步显示。发版前用 `bash scripts/bump_version.sh <版本>` 统一改版本号，`scripts/release_check.sh` 会校验全部位置一致。
+> 各平台客户端版本号与 Release 标签一致（当前 `1.0.4`）：桌面端取自 `desktop/package.json`，iOS 取自 `Info.plist`（`CFBundleShortVersionString 1.0.4` / `CFBundleVersion 5`），引擎 `__version__` 与页面「设置 → 关于」同步显示。发版前用 `bash scripts/bump_version.sh <版本>` 统一改版本号，`scripts/release_check.sh` 会校验全部位置一致。
 
 ### iOS（iPhone / iPad）
 
